@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPC Config Generator</title>
+<style>
+:root{
+  --bg:#0a0f16;
+  --panel:rgba(255,255,255,0.05);
+  --border:rgba(255,255,255,0.08);
+  --green:#00ffa3;
+  --pink:#ff3d81;
+  --violet:#b388ff;
+  --text:#e8eef7;
+  --muted:#8b98ab;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  line-height:1.55;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+}
+header{padding:22px 20px;border-bottom:1px solid var(--border)}
+header .wrap{max-width:1080px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px}
+h1{font-size:1.4rem;letter-spacing:.02em}
+h1 b{color:var(--green)}
+.tagline{color:var(--muted);font-size:.85rem}
+main{
+  flex:1;
+  width:100%;
+  max-width:1080px;
+  margin:0 auto;
+  padding:20px 16px 28px;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+  gap:18px;
+  align-items:start;
+}
+.col{display:grid;gap:18px;align-content:start}
+section{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:18px;
+}
+h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:var(--violet);margin-bottom:10px}
+.hint{color:var(--muted);font-size:.8rem;margin-bottom:12px}
+label{display:block;font-size:.78rem;color:var(--muted);margin:12px 0 5px}
+input[type=text],input[type=url],input[type=time]{
+  width:100%;
+  background:rgba(0,0,0,.35);
+  border:1px solid var(--border);
+  border-radius:10px;
+  color:var(--text);
+  font:inherit;
+  font-size:.9rem;
+  padding:10px 12px;
+  min-height:44px;
+  transition:border-color .2s,box-shadow .2s;
+}
+input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 2px rgba(0,255,163,.15)}
+.row{display:flex;gap:10px}
+.row>div{flex:1;min-width:0}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;padding:10px 16px;
+  border-radius:10px;border:1px solid var(--border);
+  background:rgba(255,255,255,.06);
+  color:var(--text);
+  font:inherit;font-size:.88rem;font-weight:600;
+  cursor:pointer;
+  transition:background .2s,border-color .2s,transform .15s;
+}
+.btn:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:rgba(0,255,163,.12);border-color:var(--green);color:var(--green)}
+.btn.primary:hover{background:rgba(0,255,163,.2)}
+.btn.chip{min-height:40px;padding:8px 14px;font-size:.82rem;color:var(--violet);border-color:rgba(179,136,255,.35)}
+.btn.chip:hover{background:rgba(179,136,255,.12);border-color:var(--violet)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.statusline{margin-top:10px;font-size:.82rem;min-height:1.3em}
+.statusline.ok{color:var(--green)}
+.statusline.err{color:var(--pink)}
+.radios{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 4px}
+.radio{display:flex;align-items:center;gap:7px;font-size:.85rem;color:var(--text);margin:0;padding:8px 0;cursor:pointer}
+.radio input{width:16px;height:16px;accent-color:var(--green);cursor:pointer}
+.jsonbox{
+  background:rgba(0,0,0,.4);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:14px;
+  font-family:var(--mono);
+  font-size:.8rem;
+  overflow:auto;
+  max-height:340px;
+  min-height:140px;
+  white-space:pre-wrap;
+  word-break:break-word;
+  color:var(--green);
+}
+.guide{list-style:none;display:grid;gap:8px;font-size:.84rem;color:var(--muted)}
+.guide b{color:var(--text);font-family:var(--mono);font-size:.78rem}
+footer{
+  border-top:1px solid var(--border);
+  padding:14px 20px;
+  color:var(--muted);
+  font-size:.78rem;
+  text-align:center;
+}
+@media (max-width:560px){
+  .row{flex-direction:column}
+  header{padding:18px 14px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>RPC <b>Config Generator</b></h1>
+    <p class="tagline">Build Discord Rich Presence payloads for ArRPC-compatible clients, with live JSON preview.</p>
+  </div>
+</header>
+<main>
+  <section aria-label="Presence form">
+    <h2>Presence Fields</h2>
+    <div class="presets" role="group" aria-label="Quick presets">
+      <button type="button" class="btn chip" data-preset="gaming">Gaming</button>
+      <button type="button" class="btn chip" data-preset="coding">Coding</button>
+      <button type="button" class="btn chip" data-preset="watching">Watching</button>
+      <button type="button" class="btn chip" data-preset="music">Music</button>
+    </div>
+
+    <label for="details">Details (top line)</label>
+    <input type="text" id="details" placeholder="Playing ranked matches" autocomplete="off">
+
+    <label for="state">State (second line)</label>
+    <input type="text" id="state" placeholder="In a competitive lobby" autocomplete="off">
+
+    <h2 style="margin-top:20px">Images</h2>
+    <div class="row">
+      <div>
+        <label for="lkey">Large image key</label>
+        <input type="text" id="lkey" placeholder="game-logo" autocomplete="off">
+      </div>
+      <div>
+        <label for="ltext">Large image text</label>
+        <input type="text" id="ltext" placeholder="Hover tooltip" autocomplete="off">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="skey">Small image key</label>
+        <input type="text" id="skey" placeholder="status-live" autocomplete="off">
+      </div>
+      <div>
+        <label for="stext">Small image text</label>
+        <input type="text" id="stext" placeholder="Hover tooltip" autocomplete="off">
+      </div>
+    </div>
+
+    <h2 style="margin-top:20px">Timestamps</h2>
+    <div class="radios" role="radiogroup" aria-label="Timestamp mode">
+      <label class="radio"><input type="radio" name="tsmode" value="none" checked> None</label>
+      <label class="radio"><input type="radio" name="tsmode" value="since"> Elapsed since</label>
+      <label class="radio"><input type="radio" name="tsmode" value="until"> Remaining until</label>
+    </div>
+    <div class="row" id="sinceWrap" hidden>
+      <div>
+        <label for="sinceTime">Since (today, local time)</label>
+        <input type="time" id="sinceTime" value="00:00">
+      </div>
+    </div>
+    <div class="row" id="untilWrap" hidden>
+      <div>
+        <label for="untilTime">Until (today, local time)</label>
+        <input type="time" id="untilTime" value="23:59">
+      </div>
+    </div>
+
+    <h2 style="margin-top:20px">Buttons</h2>
+    <div class="row">
+      <div>
+        <label for="b1label">Button 1 label</label>
+        <input type="text" id="b1label" placeholder="View profile" autocomplete="off">
+      </div>
+      <div>
+        <label for="b1url">Button 1 URL</label>
+        <input type="url" id="b1url" placeholder="https://example.com" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="b2label">Button 2 label</label>
+        <input type="text" id="b2label" placeholder="Join server" autocomplete="off">
+      </div>
+      <div>
+        <label for="b2url">Button 2 URL</label>
+        <input type="url" id="b2url" placeholder="https://example.com/join" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn primary" id="copy">Copy JSON</button>
+      <button type="button" class="btn" id="download">Download JSON</button>
+    </div>
+    <p class="statusline" id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <div class="col">
+    <section aria-label="JSON preview">
+      <h2>Live JSON Preview</h2>
+      <pre class="jsonbox" id="out" tabindex="0" aria-label="Generated Rich Presence JSON">{}</pre>
+    </section>
+    <section aria-label="Field guide">
+      <h2>Field Guide</h2>
+      <ul class="guide">
+        <li><b>details</b> — first line of the presence, shown under the app name.</li>
+        <li><b>state</b> — second, smaller line of the presence.</li>
+        <li><b>large_image / small_image</b> — asset keys uploaded in the Discord Developer Portal for your application.</li>
+        <li><b>large_text / small_text</b> — tooltips shown when hovering each image.</li>
+        <li><b>timestamps.start</b> — elapsed timer counting up from the given moment.</li>
+        <li><b>timestamps.end</b> — countdown timer to the given moment.</li>
+        <li><b>buttons</b> — up to two clickable links displayed on your profile.</li>
+      </ul>
+      <p class="hint" style="margin-top:12px">Paste the generated JSON into ArRPC-compatible clients or any custom presence tool that accepts a Rich Presence payload.</p>
+    </section>
+  </div>
+</main>
+<footer>All generation happens locally in your browser — no data is sent anywhere.</footer>
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+  function val(id){return $(id).value.trim();}
+  var modeRadios=document.querySelectorAll('input[name="tsmode"]');
+
+  function currentMode(){
+    var mode="none";
+    modeRadios.forEach(function(r){if(r.checked)mode=r.value;});
+    return mode;
+  }
+  function toggleTimes(){
+    var mode=currentMode();
+    $("sinceWrap").hidden=mode!=="since";
+    $("untilWrap").hidden=mode!=="until";
+  }
+  function timeToMs(id){
+    var v=val(id);
+    if(!v)return null;
+    var parts=v.split(":");
+    var h=parseInt(parts[0],10);
+    var m=parseInt(parts[1],10);
+    if(isNaN(h)||isNaN(m))return null;
+    var d=new Date();
+    d.setHours(h,m,0,0);
+    return d.getTime();
+  }
+  function fmtClock(d){
+    var p=function(n){return (n<10?"0":"")+n;};
+    return p(d.getHours())+":"+p(d.getMinutes());
+  }
+
+  function buildRpc(){
+    var o={};
+    var details=val("details");
+    if(details)o.details=details;
+    var state=val("state");
+    if(state)o.state=state;
+    var assets={};
+    var lk=val("lkey"),lt=val("ltext"),sk=val("skey"),st=val("stext");
+    if(lk)assets.large_image=lk;
+    if(lt)assets.large_text=lt;
+    if(sk)assets.small_image=sk;
+    if(st)assets.small_text=st;
+    if(Object.keys(assets).length)o.assets=assets;
+    var mode=currentMode();
+    if(mode==="since"){
+      var ms=timeToMs("sinceTime");
+      if(ms!==null)o.timestamps={start:ms};
+    }else if(mode==="until"){
+      var ms2=timeToMs("untilTime");
+      if(ms2!==null)o.timestamps={end:ms2};
+    }
+    var buttons=[];
+    [["b1label","b1url"],["b2label","b2url"]].forEach(function(pair){
+      var l=val(pair[0]);
+      var u=val(pair[1]);
+      if(l&&/^https?:\/\/.+/i.test(u))buttons.push({label:l,url:u});
+    });
+    if(buttons.length)o.buttons=buttons;
+    return o;
+  }
+
+  function update(){
+    try{
+      $("out").textContent=JSON.stringify(buildRpc(),null,2);
+    }catch(e){console.error(e);}
+  }
+
+  document.querySelectorAll("input").forEach(function(el){
+    el.addEventListener("input",update);
+    el.addEventListener("change",function(){
+      if(el.name==="tsmode")toggleTimes();
+      update();
+    });
+  });
+
+  var PRESETS={
+    gaming:{details:"Playing ranked matches",state:"In a competitive lobby",lkey:"game-logo",ltext:"Ranked Mode",skey:"status-live",stext:"Online",mode:"since"},
+    coding:{details:"Building a side project",state:"Deep in the editor",lkey:"vscode",ltext:"Visual Studio Code",skey:"debug",stext:"Debugging",mode:"since"},
+    watching:{details:"Watching a movie",state:"Movie night",lkey:"movie-night",ltext:"Living room",skey:"",stext:"",mode:"until"},
+    music:{details:"Listening to synthwave",state:"Night drive",lkey:"album-art",ltext:"Synthwave Radio",skey:"volume",stext:"Loud",mode:"since"}
+  };
+  document.querySelectorAll("[data-preset]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      try{
+        var p=PRESETS[btn.getAttribute("data-preset")];
+        if(!p)return;
+        $("details").value=p.details;
+        $("state").value=p.state;
+        $("lkey").value=p.lkey;
+        $("ltext").value=p.ltext;
+        $("skey").value=p.skey;
+        $("stext").value=p.stext;
+        var radio=document.querySelector('input[name="tsmode"][value="'+p.mode+'"]');
+        if(radio){
+          radio.checked=true;
+          toggleTimes();
+        }
+        var d=new Date();
+        if(p.mode==="since"){
+          d.setMinutes(d.getMinutes()-25);
+          $("sinceTime").value=fmtClock(d);
+        }else if(p.mode==="until"){
+          d.setMinutes(d.getMinutes()+95);
+          $("untilTime").value=fmtClock(d);
+        }
+        update();
+      }catch(e){console.error(e);}
+    });
+  });
+
+  function setStatus(msg,cls){
+    var s=$("status");
+    s.textContent=msg;
+    s.className="statusline"+(cls?" "+cls:"");
+  }
+  function fallbackCopy(text){
+    var ta=document.createElement("textarea");
+    ta.value=text;
+    ta.style.position="fixed";
+    ta.style.opacity="0";
+    document.body.appendChild(ta);
+    ta.select();
+    try{document.execCommand("copy");}catch(e){}
+    ta.remove();
+  }
+  $("copy").addEventListener("click",function(){
+    try{
+      var json=JSON.stringify(buildRpc(),null,2);
+      var done=function(){setStatus("JSON copied to clipboard.","ok");};
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(json).then(done,function(){
+          fallbackCopy(json);done();
+        });
+      }else{
+        fallbackCopy(json);done();
+      }
+    }catch(e){setStatus("Copy failed: "+e.message,"err");}
+  });
+  $("download").addEventListener("click",function(){
+    try{
+      var blob=new Blob([JSON.stringify(buildRpc(),null,2)],{type:"application/json"});
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download="presence-config.json";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){
+        URL.revokeObjectURL(a.href);
+        a.remove();
+      },100);
+      setStatus("presence-config.json downloaded.","ok");
+    }catch(e){setStatus("Download failed: "+e.message,"err");}
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
